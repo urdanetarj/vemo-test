@@ -90,10 +90,21 @@ python manage.py test
 python manage.py makemigrations
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py seed_demo_user
 python manage.py seed_operations --count 20 --clear
 ```
 
 En desarrollo, los emails de operaciones creadas salen por consola usando el backend de email de Django.
+
+Login publico de prueba:
+
+```bash
+POST /public/auth/login/
+{
+  "email": "demo@example.com",
+  "password": "demo1234"
+}
+```
 
 ## Notas
 
