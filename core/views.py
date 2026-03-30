@@ -1,9 +1,11 @@
-import json
-
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework import status, viewsets
+from rest_framework.response import Response
 
 from .models import Task
+from .serializers import TaskSerializer
+from .services import TaskService
 
 
 def home(request):
@@ -19,76 +21,36 @@ def healthcheck(request):
     return JsonResponse({"healthy": True})
 
 
-def serialize_task(task):
-    return {
-        "id": task.id,
-        "title": task.title,
-        "description": task.description,
-        "is_completed": task.is_completed,
-        "created_at": task.created_at.isoformat(),
-        "updated_at": task.updated_at.isoformat(),
-    }
+@extend_schema_view(
+    list=extend_schema(summary="Listar tareas", tags=["Tasks"]),
+    retrieve=extend_schema(summary="Obtener detalle de tarea", tags=["Tasks"]),
+    create=extend_schema(summary="Crear tarea", tags=["Tasks"]),
+    update=extend_schema(summary="Actualizar tarea", tags=["Tasks"]),
+    destroy=extend_schema(summary="Eliminar tarea", tags=["Tasks"]),
+)
+class TaskViewSet(viewsets.ModelViewSet):
+    serializer_class = TaskSerializer
+    queryset = Task.objects.all()
 
+    def get_queryset(self):
+        return TaskService.list_tasks()
 
-def parse_json_body(request):
-    try:
-        return json.loads(request.body or "{}"), None
-    except json.JSONDecodeError:
-        return None, JsonResponse({"error": "Invalid JSON body"}, status=400)
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        task = TaskService.create_task(serializer.validated_data)
+        output_serializer = self.get_serializer(task)
+        return Response(output_serializer.data, status=status.HTTP_201_CREATED)
 
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        task = self.get_object()
+        serializer = self.get_serializer(task, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        task = TaskService.update_task(task, serializer.validated_data)
+        return Response(self.get_serializer(task).data, status=status.HTTP_200_OK)
 
-@csrf_exempt
-def tasks_collection(request):
-    if request.method == "GET":
-        tasks = Task.objects.all()
-        return JsonResponse({"results": [serialize_task(task) for task in tasks]})
-
-    if request.method == "POST":
-        payload, error_response = parse_json_body(request)
-        if error_response:
-            return error_response
-
-        title = (payload.get("title") or "").strip()
-        if not title:
-            return JsonResponse({"error": "The 'title' field is required"}, status=400)
-
-        task = Task.objects.create(
-            title=title,
-            description=(payload.get("description") or "").strip(),
-            is_completed=bool(payload.get("is_completed", False)),
-        )
-        return JsonResponse(serialize_task(task), status=201)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
-
-
-@csrf_exempt
-def task_detail(request, task_id):
-    try:
-        task = Task.objects.get(pk=task_id)
-    except Task.DoesNotExist:
-        return JsonResponse({"error": "Task not found"}, status=404)
-
-    if request.method == "GET":
-        return JsonResponse(serialize_task(task))
-
-    if request.method == "PUT":
-        payload, error_response = parse_json_body(request)
-        if error_response:
-            return error_response
-
-        title = (payload.get("title") or "").strip()
-        if not title:
-            return JsonResponse({"error": "The 'title' field is required"}, status=400)
-
-        task.title = title
-        task.description = (payload.get("description") or "").strip()
-        task.is_completed = bool(payload.get("is_completed", False))
-        task.save()
-        return JsonResponse(serialize_task(task))
-
-    if request.method == "DELETE":
-        task.delete()
-        return JsonResponse({}, status=204)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+    def destroy(self, request, *args, **kwargs):
+        task = self.get_object()
+        TaskService.delete_task(task)
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -66,12 +66,20 @@ Si queres borrar tambien el volumen de MySQL:
 docker compose down -v
 ```
 
+## Swagger
+
+Con la app levantada, la documentacion interactiva queda en:
+
+- `/api/docs/`
+- `/api/schema/`
+
 ## Endpoints iniciales
 
 - `/` devuelve un JSON simple para verificar que el proyecto levanto.
 - `/health/` devuelve un healthcheck basico.
-- `/api/tasks/` expone listado y creacion de tareas.
-- `/api/tasks/<id>/` expone detalle, actualizacion y borrado.
+- `/api/tasks/` expone el CRUD de tareas con Django REST Framework.
+- `/api/docs/` expone Swagger UI.
+- `/api/schema/` expone el schema OpenAPI.
 - `/admin/` deja disponible el panel de Django.
 
 ## Comandos utiles para la entrevista
@@ -89,3 +97,4 @@ python manage.py createsuperuser
 - Se usa SQLite para evitar configuracion extra.
 - `config/settings.py` usa MySQL por variables de entorno y cae a SQLite para tests o si no definis `MYSQL_DATABASE`.
 - El app inicial es `core`.
+- El CRUD de tareas esta organizado con `services`, `serializers` y `ModelViewSet`.

@@ -1,10 +1,13 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 
-from .views import healthcheck, home, task_detail, tasks_collection
+from .views import TaskViewSet, healthcheck, home
+
+router = DefaultRouter()
+router.register("tasks", TaskViewSet, basename="tasks")
 
 urlpatterns = [
     path("", home, name="home"),
     path("health/", healthcheck, name="healthcheck"),
-    path("api/tasks/", tasks_collection, name="tasks-collection"),
-    path("api/tasks/<int:task_id>/", task_detail, name="task-detail"),
+    path("api/", include(router.urls)),
 ]
