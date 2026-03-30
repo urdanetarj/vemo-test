@@ -90,7 +90,10 @@ python manage.py test
 python manage.py makemigrations
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py seed_operations --count 20 --clear
 ```
+
+En desarrollo, los emails de operaciones creadas salen por consola usando el backend de email de Django.
 
 ## Notas
 
